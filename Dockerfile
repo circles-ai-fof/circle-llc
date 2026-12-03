@@ -51,4 +51,12 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Run uvicorn with a single worker (M2 traffic is light; scale horizontally later)
 # Logs go to stdout (Railway captures them)
+
+# AppSec 2026-12-03: el proceso no corre como root.
+RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin app \
+ && mkdir -p /app /data \
+ && chown -R app:app /app /data \
+ && if [ -d /root/.local ]; then mkdir -p /home/app/.local && cp -a /root/.local/. /home/app/.local/ && chown -R app:app /home/app/.local; fi
+ENV PATH=/home/app/.local/bin:$PATH
+USER app
 CMD ["sh", "-c", "uvicorn orchestrator.api:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
